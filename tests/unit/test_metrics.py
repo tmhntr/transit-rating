@@ -58,5 +58,6 @@ def test_get_delay_distribution(test_db, sample_observations):
     distribution = calculator.get_delay_distribution(sample_observations)
 
     assert 'on_time' in distribution
-    assert 'late' in distribution
+    assert 'slightly_late' in distribution
     assert distribution['on_time'] == 1
+    assert distribution['slightly_late'] == 1
