@@ -20,7 +20,9 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.database.models import StopRating
+import streamlit.components.v1 as components
+
+from src.database.models import Stop, StopRating
 from src.database.queries import (
     get_stop_by_id, get_latest_rating_for_stop,
     get_top_rated_stops, get_worst_rated_stops,
@@ -29,7 +31,8 @@ from src.database.queries import (
 from src.visualization.plots import (
     plot_rating_distribution_plotly,
     plot_daily_metrics_plotly,
-    create_performance_heatmap
+    create_performance_heatmap,
+    create_rating_map
 )
 
 # Load environment variables
@@ -87,7 +90,7 @@ def main():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
         "Select Page",
-        ["Overview", "Stop Lookup", "Top/Bottom Stops", "System Analytics"]
+        ["Overview", "Map", "Stop Lookup", "Top/Bottom Stops", "System Analytics"]
     )
 
     # Date range selector (common for most pages)
@@ -106,6 +109,8 @@ def main():
     # Page routing
     if page == "Overview":
         render_overview_page(session, start_date, end_date)
+    elif page == "Map":
+        render_map_page(session, start_date)
     elif page == "Stop Lookup":
         render_stop_lookup_page(session, start_date, end_date)
     elif page == "Top/Bottom Stops":
@@ -179,6 +184,50 @@ def render_overview_page(session, start_date: date, end_date: date):
         st.plotly_chart(fig, use_container_width=True)
     else:
         st.info("No ratings available for selected period")
+
+
+def render_map_page(session, start_date: date):
+    """Render interactive map of stop ratings."""
+    st.header("Stop Ratings Map")
+
+    # Get all stops with ratings
+    stops_with_ratings = session.query(Stop, StopRating).join(
+        StopRating, Stop.stop_id == StopRating.stop_id
+    ).filter(
+        StopRating.period_start >= start_date
+    ).all()
+
+    if not stops_with_ratings:
+        st.info("No rated stops available for the selected period")
+        return
+
+    st.write(f"Showing **{len(stops_with_ratings)}** rated stops. "
+             "Click a marker to see details.")
+
+    # Filter by star rating
+    selected_stars = st.multiselect(
+        "Filter by rating",
+        options=[5, 4, 3, 2, 1],
+        default=[5, 4, 3, 2, 1],
+        format_func=lambda x: f"{'⭐' * x} ({x} star{'s' if x != 1 else ''})"
+    )
+
+    filtered = [(s, r) for s, r in stops_with_ratings if r.star_rating in selected_stars]
+
+    if not filtered:
+        st.warning("No stops match the selected filters")
+        return
+
+    m = create_rating_map(filtered)
+    map_html = m._repr_html_()
+    components.html(map_html, height=600)
+
+    # Legend
+    from config.constants import RATING_COLORS
+    st.markdown("**Legend:** " + " ".join(
+        f"<span style='color:{color}'>●</span> {star}★"
+        for star, color in sorted(RATING_COLORS.items(), reverse=True)
+    ), unsafe_allow_html=True)
 
 
 def render_stop_lookup_page(session, start_date: date, end_date: date):
