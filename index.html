@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STM Transit Rating</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #1E40AF;
+      --secondary: #3B82F6;
+      --background: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --border: #DBEAFE;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --grid: #E2E8F0;
+      --star-5: #16A34A;
+      --star-4: #65A30D;
+      --star-3: #D97706;
+      --star-2: #EA580C;
+      --star-1: #DC2626;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Fira Sans', sans-serif;
+      font-size: 16px;
+      color: var(--text);
+      background: var(--background);
+      line-height: 1.5;
+    }
+
+    /* Focus styles */
+    *:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+      }
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    header .header-icon {
+      flex-shrink: 0;
+    }
+
+    header .header-text h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    header .header-text p {
+      font-size: 0.875rem;
+      opacity: 0.85;
+    }
+
+    /* ===== NAV / TABS ===== */
+    nav {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    nav .tab-bar {
+      display: flex;
+      list-style: none;
+      min-width: max-content;
+      padding: 0 1rem;
+    }
+
+    nav .tab-bar button {
+      font-family: 'Fira Sans', sans-serif;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      padding: 0.875rem 1.25rem;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    nav .tab-bar button:hover {
+      color: var(--text);
+    }
+
+    nav .tab-bar button[aria-selected="true"] {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    nav .tab-bar button svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ===== MAIN ===== */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* ===== KPI CARDS ===== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1.25rem;
+      border-left: 4px solid var(--secondary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .kpi-card .kpi-value {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.75rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .kpi-card .kpi-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .kpi-card.accent-green { border-left-color: var(--star-5); }
+    .kpi-card.accent-amber { border-left-color: var(--star-3); }
+    .kpi-card.accent-red   { border-left-color: var(--star-1); }
+    .kpi-card.accent-blue  { border-left-color: var(--secondary); }
+
+    .small-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .small-stat {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .small-stat .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .small-stat .stat-icon svg {
+      width: 20px;
+      height: 20px;
+      color: var(--primary);
+    }
+
+    .small-stat .stat-value {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.25rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .small-stat .stat-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== RATING DISTRIBUTION CHART ===== */
+    .chart-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .chart-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .chart-card h3 svg {
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+    }
+
+    .rating-chart {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* ===== MAP ===== */
+    .map-container {
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      margin-bottom: 1rem;
+    }
+
+    #map {
+      height: 500px;
+      width: 100%;
+    }
+
+    .map-legend {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .map-legend h4 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ===== TABLE ===== */
+    .table-wrapper {
+      overflow-x: auto;
+      background: var(--card-bg);
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    thead th {
+      background: var(--primary);
+      color: #fff;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      position: sticky;
+      top: 0;
+    }
+
+    thead th:hover {
+      background: #1e3a8a;
+    }
+
+    thead th .sort-icon {
+      display: inline-block;
+      width: 14px;
+      margin-left: 0.25rem;
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--background);
+    }
+
+    tbody tr:hover {
+      background: var(--border) !important;
+    }
+
+    tbody td {
+      padding: 0.625rem 1rem;
+      border-bottom: 1px solid var(--grid);
+    }
+
+    .rating-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      white-space: nowrap;
+    }
+
+    .rating-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .mono {
+      font-family: 'Fira Code', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .confidence-badge {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      letter-spacing: 0.02em;
+    }
+
+    .confidence-HIGH   { background: #dcfce7; color: #166534; }
+    .confidence-MEDIUM { background: #fef3c7; color: #92400e; }
+    .confidence-LOW    { background: #fee2e2; color: #991b1b; }
+
+    /* ===== STOP DETAIL ===== */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 1rem;
+      color: var(--grid);
+    }
+
+    .empty-state p {
+      font-size: 1.125rem;
+    }
+
+    .detail-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .detail-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .route-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--border);
+      color: var(--primary);
+      padding: 0.1875rem 0.625rem;
+      border-radius: 9999px;
+    }
+
+    .detail-coords {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-family: 'Fira Code', monospace;
+      margin-top: 0.25rem;
+    }
+
+    .detail-rating-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      margin-bottom: 1.5rem;
+    }
+
+    .star-display {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .star-display .stars {
+      display: flex;
+      gap: 0.125rem;
+    }
+
+    .star-display .stars svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .star-display .star-label {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.5rem;
+      font-weight: 500;
+    }
+
+    .detail-metrics {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .detail-metric {
+      text-align: center;
+    }
+
+    .detail-metric .dm-value {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.25rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-metric .dm-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.125rem;
+    }
+
+    .otp-chart-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .otp-chart-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .otp-chart-container {
+      position: relative;
+      width: 100%;
+    }
+
+    .otp-chart-container svg {
+      width: 100%;
+      height: auto;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      background: var(--text);
+      color: #fff;
+      font-size: 0.75rem;
+      font-family: 'Fira Code', monospace;
+      padding: 0.375rem 0.625rem;
+      border-radius: 4px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--grid);
+      margin-top: 2rem;
+    }
+
+    /* ===== LEAFLET POPUP ===== */
+    .stop-popup h4 {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .stop-popup .popup-route {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      background: var(--border);
+      color: var(--primary);
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      margin-bottom: 0.375rem;
+    }
+
+    .stop-popup .popup-stats {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .stop-popup .popup-stats span {
+      font-family: 'Fira Code', monospace;
+      color: var(--text);
+    }
+
+    .stop-popup .popup-link {
+      display: inline-block;
+      margin-top: 0.375rem;
+      font-size: 0.8125rem;
+      color: var(--secondary);
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .stop-popup .popup-link:hover {
+      text-decoration: underline;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      header {
+        padding: 1rem 1.25rem;
+      }
+
+      header .header-text h1 {
+        font-size: 1.25rem;
+      }
+
+      main {
+        padding: 1rem;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #map {
+        height: 350px;
+      }
+
+      .detail-metrics {
+        gap: 1.25rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .small-stats {
+        grid-template-columns: 1fr;
+      }
+
+      #map {
+        height: 300px;
+      }
+
+      .kpi-card .kpi-value {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="header-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>STM Transit Rating</h1>
+      <p>Montreal bus stop performance ratings</p>
+    </div>
+  </header>
+
+  <!-- ===== NAV ===== -->
+  <nav>
+    <div class="tab-bar" role="tablist" aria-label="Dashboard views">
+      <button role="tab" aria-selected="true" aria-controls="panel-overview" id="tab-overview" onclick="switchTab('overview')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
+        Overview
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="panel-map" id="tab-map" onclick="switchTab('map')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        Map
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="panel-rankings" id="tab-rankings" onclick="switchTab('rankings')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
+        Rankings
+      </button>
+      <button role="tab" aria-selected="false" aria-controls="panel-detail" id="tab-detail" onclick="switchTab('detail')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        Stop Detail
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===== MAIN ===== -->
+  <main>
+    <!-- Overview Panel -->
+    <div class="tab-panel active" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+      <div id="overview-content"></div>
+    </div>
+
+    <!-- Map Panel -->
+    <div class="tab-panel" role="tabpanel" id="panel-map" aria-labelledby="tab-map">
+      <div id="map-content">
+        <div class="map-container">
+          <div id="map"></div>
+        </div>
+        <div class="map-legend" id="map-legend"></div>
+      </div>
+    </div>
+
+    <!-- Rankings Panel -->
+    <div class="tab-panel" role="tabpanel" id="panel-rankings" aria-labelledby="tab-rankings">
+      <div id="rankings-content"></div>
+    </div>
+
+    <!-- Stop Detail Panel -->
+    <div class="tab-panel" role="tabpanel" id="panel-detail" aria-labelledby="tab-detail">
+      <div id="detail-content"></div>
+    </div>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    Data generated on <span id="footer-date"></span>
+  </footer>
+
+  <script>
+    // ===== GLOBAL STATE =====
+    let data = null;
+    let currentTab = 'overview';
+    let selectedStopId = null;
+    let sortColumn = 'star_rating';
+    let sortAsc = false;
+    let leafletMap = null;
+    let mapInitialized = false;
+
+    // ===== HELPERS =====
+    function formatPercent(val) {
+      if (val == null) return '—';
+      return (val * 100).toFixed(1) + '%';
+    }
+
+    function formatDelay(seconds) {
+      if (seconds == null) return '—';
+      const s = Math.round(seconds);
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      if (m === 0) return sec + 's';
+      return m + 'm ' + sec + 's';
+    }
+
+    function formatNumber(n) {
+      if (n == null) return '—';
+      return n.toLocaleString('en-US');
+    }
+
+    function getStarColor(rating) {
+      const colors = {
+        5: 'var(--star-5)',
+        4: 'var(--star-4)',
+        3: 'var(--star-3)',
+        2: 'var(--star-2)',
+        1: 'var(--star-1)'
+      };
+      return colors[rating] || 'var(--text-muted)';
+    }
+
+    function getStarColorRaw(rating) {
+      const colors = { 5: '#16A34A', 4: '#65A30D', 3: '#D97706', 2: '#EA580C', 1: '#DC2626' };
+      return colors[rating] || '#64748B';
+    }
+
+    // ===== SVG ICON HELPERS =====
+    const icons = {
+      mapPin: '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+      starFilled: function(color, size) {
+        size = size || 28;
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + color + '" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      },
+      starEmpty: function(size) {
+        size = size || 28;
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + '#E2E8F0' + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      },
+      arrowUp: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
+      arrowDown: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+    };
+
+    // ===== TAB SWITCHING =====
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const tabs = document.querySelectorAll('[role="tab"]');
+      const panels = document.querySelectorAll('[role="tabpanel"]');
+
+      tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+      panels.forEach(p => p.classList.remove('active'));
+
+      document.getElementById('tab-' + tabName).setAttribute('aria-selected', 'true');
+      document.getElementById('panel-' + tabName).classList.add('active');
+
+      if (tabName === 'map' && !mapInitialized && data) {
+        setTimeout(() => renderMap(), 50);
+      }
+
+      if (tabName === 'detail') {
+        renderStopDetail();
+      }
+    }
+
+    // ===== RENDER =====
+    function render() {
+      renderOverview();
+      renderRankings();
+      renderStopDetail();
+      renderMapLegend();
+    }
+
+    // ===== OVERVIEW =====
+    function renderOverview() {
+      const s = data.summary;
+      const rd = data.rating_distribution;
+
+      let html = '';
+
+      // KPI cards
+      html += '<div class="kpi-grid">';
+      html += kpiCard(formatNumber(s.total_observations), 'Total Observations', 'accent-blue');
+      html += kpiCard(formatPercent(s.on_time_performance), 'System OTP', 'accent-green');
+      html += kpiCard(formatDelay(s.avg_delay_seconds), 'Avg Delay', 'accent-amber');
+      html += kpiCard(formatPercent(s.cancellation_rate), 'Cancellation Rate', 'accent-red');
+      html += '</div>';
+
+      // Small stat cards
+      html += '<div class="small-stats">';
+      html += '<div class="small-stat">';
+      html += '  <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>';
+      html += '  <div><div class="stat-value">' + s.active_stops + '</div><div class="stat-label">Active Stops</div></div>';
+      html += '</div>';
+      html += '<div class="small-stat">';
+      html += '  <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>';
+      html += '  <div><div class="stat-value">' + s.active_routes + '</div><div class="stat-label">Active Routes</div></div>';
+      html += '</div>';
+      html += '</div>';
+
+      // Rating distribution chart
+      html += '<div class="chart-card">';
+      html += '  <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg> Rating Distribution</h3>';
+      html += renderRatingChart(rd);
+      html += '</div>';
+
+      document.getElementById('overview-content').innerHTML = html;
+    }
+
+    function kpiCard(value, label, accentClass) {
+      return '<div class="kpi-card ' + accentClass + '">' +
+        '<div class="kpi-value">' + value + '</div>' +
+        '<div class="kpi-label">' + label + '</div>' +
+        '</div>';
+    }
+
+    function renderRatingChart(rd) {
+      const ratings = [5, 4, 3, 2, 1];
+      const maxCount = Math.max(...ratings.map(r => rd[r] || 0));
+      const barHeight = 32;
+      const gap = 8;
+      const labelWidth = 40;
+      const countWidth = 40;
+      const chartWidth = 560;
+      const barAreaWidth = chartWidth - labelWidth - countWidth - 20;
+      const svgHeight = ratings.length * (barHeight + gap) - gap + 20;
+
+      let svg = '<svg class="rating-chart" viewBox="0 0 ' + chartWidth + ' ' + svgHeight + '" xmlns="http://www.w3.org/2000/svg">';
+
+      ratings.forEach((r, i) => {
+        const count = rd[r] || 0;
+        const barWidth = maxCount > 0 ? (count / maxCount) * barAreaWidth : 0;
+        const y = i * (barHeight + gap) + 10;
+        const color = getStarColorRaw(r);
+
+        // Star label
+        svg += '<text x="' + (labelWidth - 5) + '" y="' + (y + barHeight / 2 + 5) + '" text-anchor="end" fill="' + color + '" font-family="Fira Code, monospace" font-size="14" font-weight="500">' + r + '\u2605</text>';
+
+        // Bar background
+        svg += '<rect x="' + (labelWidth + 5) + '" y="' + y + '" width="' + barAreaWidth + '" height="' + barHeight + '" fill="#F1F5F9" rx="4"/>';
+
+        // Bar fill
+        if (barWidth > 0) {
+          svg += '<rect x="' + (labelWidth + 5) + '" y="' + y + '" width="' + barWidth + '" height="' + barHeight + '" fill="' + color + '" rx="4" opacity="0.85"/>';
+        }
+
+        // Count label
+        svg += '<text x="' + (labelWidth + 5 + barWidth + 8) + '" y="' + (y + barHeight / 2 + 5) + '" fill="' + color + '" font-family="Fira Code, monospace" font-size="13" font-weight="500">' + count + '</text>';
+      });
+
+      svg += '</svg>';
+      return svg;
+    }
+
+    // ===== MAP =====
+    function renderMap() {
+      if (mapInitialized) return;
+      mapInitialized = true;
+
+      leafletMap = L.map('map').setView([45.5017, -73.5673], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(leafletMap);
+
+      data.stops.forEach(stop => {
+        const color = getStarColorRaw(stop.star_rating);
+        const marker = L.circleMarker([stop.lat, stop.lon], {
+          radius: 10,
+          fillColor: color,
+          color: '#ffffff',
+          weight: 2,
+          fillOpacity: 0.8
+        }).addTo(leafletMap);
+
+        const popupContent =
+          '<div class="stop-popup">' +
+          '  <h4>' + escapeHtml(stop.stop_name) + '</h4>' +
+          '  <span class="popup-route">Route ' + escapeHtml(stop.route_id) + ' — ' + escapeHtml(stop.route_name) + '</span>' +
+          '  <div class="popup-stats">' +
+          '    Rating: <span>' + stop.star_rating + '\u2605</span><br>' +
+          '    OTP: <span>' + formatPercent(stop.otp) + '</span><br>' +
+          '    Avg Delay: <span>' + formatDelay(stop.avg_delay_seconds) + '</span>' +
+          '  </div>' +
+          '  <a class="popup-link" onclick="selectStop(\'' + stop.stop_id + '\')">View details \u2192</a>' +
+          '</div>';
+
+        marker.bindPopup(popupContent);
+      });
+    }
+
+    function renderMapLegend() {
+      const legendEl = document.getElementById('map-legend');
+      if (!legendEl) return;
+      let html = '<h4>Rating Legend</h4>';
+      for (let r = 5; r >= 1; r--) {
+        html += '<div class="legend-item"><div class="legend-dot" style="background:' + getStarColorRaw(r) + '"></div>' + r + '\u2605</div>';
+      }
+      legendEl.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ===== RANKINGS =====
+    function renderRankings() {
+      const sorted = [...data.stops].sort((a, b) => {
+        let valA = a[sortColumn];
+        let valB = b[sortColumn];
+        if (typeof valA === 'string') valA = valA.toLowerCase();
+        if (typeof valB === 'string') valB = valB.toLowerCase();
+        if (valA < valB) return sortAsc ? -1 : 1;
+        if (valA > valB) return sortAsc ? 1 : -1;
+        // Secondary sort by OTP desc when primary is equal
+        if (sortColumn !== 'otp') {
+          if (a.otp !== b.otp) return b.otp - a.otp;
+        }
+        return 0;
+      });
+
+      const columns = [
+        { key: 'stop_name', label: 'Stop Name' },
+        { key: 'route_id', label: 'Route' },
+        { key: 'star_rating', label: 'Rating' },
+        { key: 'otp', label: 'OTP' },
+        { key: 'avg_delay_seconds', label: 'Avg Delay' },
+        { key: 'confidence', label: 'Confidence' }
+      ];
+
+      let html = '<div class="table-wrapper"><table>';
+
+      // Header
+      html += '<thead><tr>';
+      columns.forEach(col => {
+        const isSorted = col.key === sortColumn;
+        const ariaSort = isSorted ? (sortAsc ? 'ascending' : 'descending') : 'none';
+        const sortIcon = isSorted ? (sortAsc ? icons.arrowUp : icons.arrowDown) : '';
+        html += '<th onclick="sortTable(\'' + col.key + '\')" aria-sort="' + ariaSort + '">' +
+          col.label + '<span class="sort-icon">' + sortIcon + '</span></th>';
+      });
+      html += '</tr></thead>';
+
+      // Body
+      html += '<tbody>';
+      sorted.forEach(stop => {
+        html += '<tr onclick="selectStop(\'' + stop.stop_id + '\')">';
+        html += '<td>' + escapeHtml(stop.stop_name) + '</td>';
+        html += '<td><span class="route-badge">Route ' + escapeHtml(stop.route_id) + '</span></td>';
+        html += '<td><div class="rating-cell"><span class="rating-dot" style="background:' + getStarColorRaw(stop.star_rating) + '"></span><span class="mono">' + stop.star_rating + '\u2605</span></div></td>';
+        html += '<td class="mono">' + formatPercent(stop.otp) + '</td>';
+        html += '<td class="mono">' + formatDelay(stop.avg_delay_seconds) + '</td>';
+        html += '<td><span class="confidence-badge confidence-' + stop.confidence + '">' + stop.confidence + '</span></td>';
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+
+      document.getElementById('rankings-content').innerHTML = html;
+    }
+
+    function sortTable(column) {
+      if (sortColumn === column) {
+        sortAsc = !sortAsc;
+      } else {
+        sortColumn = column;
+        sortAsc = (column === 'stop_name' || column === 'route_id' || column === 'confidence');
+      }
+      renderRankings();
+    }
+
+    // ===== STOP DETAIL =====
+    function selectStop(stopId) {
+      selectedStopId = stopId;
+      switchTab('detail');
+      renderStopDetail();
+    }
+
+    function renderStopDetail() {
+      const container = document.getElementById('detail-content');
+
+      if (!selectedStopId) {
+        container.innerHTML =
+          '<div class="empty-state">' +
+          icons.mapPin +
+          '<p>Select a stop from the Map or Rankings tab</p>' +
+          '</div>';
+        return;
+      }
+
+      const stop = data.stops.find(s => s.stop_id === selectedStopId);
+      if (!stop) {
+        container.innerHTML = '<div class="empty-state"><p>Stop not found</p></div>';
+        return;
+      }
+
+      const starColor = getStarColorRaw(stop.star_rating);
+      let starsHtml = '<div class="stars">';
+      for (let i = 1; i <= 5; i++) {
+        starsHtml += i <= stop.star_rating ? icons.starFilled(starColor) : icons.starEmpty();
+      }
+      starsHtml += '</div>';
+
+      let html = '';
+
+      // Header
+      html += '<div class="detail-header">';
+      html += '<h2>' + escapeHtml(stop.stop_name) + ' <span class="route-badge">Route ' + escapeHtml(stop.route_id) + ' — ' + escapeHtml(stop.route_name) + '</span></h2>';
+      html += '<div class="detail-coords">' + stop.lat.toFixed(4) + ', ' + stop.lon.toFixed(4) + '</div>';
+      html += '</div>';
+
+      // Rating card
+      html += '<div class="detail-rating-card">';
+      html += '<div class="star-display">' + starsHtml + '<span class="star-label" style="color:' + starColor + '">' + stop.star_rating + '\u2605</span></div>';
+      html += '<div class="detail-metrics">';
+      html += '<div class="detail-metric"><div class="dm-value">' + formatPercent(stop.otp) + '</div><div class="dm-label">OTP</div></div>';
+      html += '<div class="detail-metric"><div class="dm-value">' + formatDelay(stop.avg_delay_seconds) + '</div><div class="dm-label">Avg Delay</div></div>';
+      html += '<div class="detail-metric"><div class="dm-value">' + formatPercent(stop.cancellation_rate) + '</div><div class="dm-label">Cancellation Rate</div></div>';
+      html += '<div class="detail-metric"><span class="confidence-badge confidence-' + stop.confidence + '">' + stop.confidence + '</span><div class="dm-label">Confidence</div></div>';
+      html += '</div>';
+      html += '</div>';
+
+      // OTP Trend chart
+      if (stop.daily_metrics && stop.daily_metrics.length > 0) {
+        html += '<div class="otp-chart-card">';
+        html += '<h3>OTP Trend (30 days)</h3>';
+        html += '<div class="otp-chart-container" id="otp-chart-container">';
+        html += renderOTPChart(stop.daily_metrics);
+        html += '<div class="chart-tooltip" id="chart-tooltip"></div>';
+        html += '</div>';
+        html += '</div>';
+      }
+
+      container.innerHTML = html;
+
+      // Attach tooltip listeners after rendering
+      if (stop.daily_metrics && stop.daily_metrics.length > 0) {
+        attachChartTooltips(stop.daily_metrics);
+      }
+    }
+
+    function renderOTPChart(dailyMetrics) {
+      const W = 700;
+      const H = 400;
+      const padLeft = 55;
+      const padRight = 20;
+      const padTop = 20;
+      const padBottom = 55;
+      const chartW = W - padLeft - padRight;
+      const chartH = H - padTop - padBottom;
+
+      const n = dailyMetrics.length;
+      const yMin = 0;
+      const yMax = 1;
+
+      function xPos(i) {
+        return padLeft + (i / (n - 1)) * chartW;
+      }
+      function yPos(val) {
+        return padTop + chartH - ((val - yMin) / (yMax - yMin)) * chartH;
+      }
+
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+
+      // Gridlines at thresholds
+      const thresholds = [
+        { val: 0.9, label: '5\u2605 threshold (90%)' },
+        { val: 0.8, label: '4\u2605 threshold (80%)' },
+        { val: 0.7, label: '3\u2605 threshold (70%)' }
+      ];
+
+      thresholds.forEach(t => {
+        const y = yPos(t.val);
+        svg += '<line x1="' + padLeft + '" y1="' + y + '" x2="' + (W - padRight) + '" y2="' + y + '" stroke="' + '#E2E8F0' + '" stroke-dasharray="4,4" stroke-width="1"/>';
+        svg += '<text x="' + (W - padRight - 2) + '" y="' + (y - 4) + '" text-anchor="end" fill="#94A3B8" font-family="Fira Code, monospace" font-size="10">' + t.label + '</text>';
+      });
+
+      // Additional gridlines at 0%, 25%, 50%, 100%
+      [0, 0.25, 0.5, 1.0].forEach(val => {
+        const y = yPos(val);
+        svg += '<line x1="' + padLeft + '" y1="' + y + '" x2="' + (W - padRight) + '" y2="' + y + '" stroke="' + '#F1F5F9' + '" stroke-width="1"/>';
+      });
+
+      // Y axis labels
+      [0, 0.25, 0.5, 0.7, 0.8, 0.9, 1.0].forEach(val => {
+        const y = yPos(val);
+        svg += '<text x="' + (padLeft - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="#64748B" font-family="Fira Code, monospace" font-size="11">' + Math.round(val * 100) + '%</text>';
+      });
+
+      // X axis labels (every ~5th)
+      const step = Math.max(1, Math.floor(n / 6));
+      for (let i = 0; i < n; i += step) {
+        const x = xPos(i);
+        const dateStr = dailyMetrics[i].date.slice(5); // MM-DD
+        svg += '<text x="' + x + '" y="' + (H - padBottom + 18) + '" text-anchor="middle" fill="#64748B" font-family="Fira Code, monospace" font-size="11">' + dateStr + '</text>';
+      }
+      // Always show last date
+      if ((n - 1) % step !== 0) {
+        const x = xPos(n - 1);
+        const dateStr = dailyMetrics[n - 1].date.slice(5);
+        svg += '<text x="' + x + '" y="' + (H - padBottom + 18) + '" text-anchor="middle" fill="#64748B" font-family="Fira Code, monospace" font-size="11">' + dateStr + '</text>';
+      }
+
+      // Axes
+      svg += '<line x1="' + padLeft + '" y1="' + padTop + '" x2="' + padLeft + '" y2="' + (H - padBottom) + '" stroke="#CBD5E1" stroke-width="1"/>';
+      svg += '<line x1="' + padLeft + '" y1="' + (H - padBottom) + '" x2="' + (W - padRight) + '" y2="' + (H - padBottom) + '" stroke="#CBD5E1" stroke-width="1"/>';
+
+      // Line path
+      let pathD = '';
+      dailyMetrics.forEach((dm, i) => {
+        const x = xPos(i);
+        const y = yPos(dm.otp);
+        pathD += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+      });
+      svg += '<path d="' + pathD + '" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+
+      // Data points (with invisible hit areas for tooltips)
+      dailyMetrics.forEach((dm, i) => {
+        const x = xPos(i);
+        const y = yPos(dm.otp);
+        // Visible dot
+        svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#3B82F6" stroke="#fff" stroke-width="2"/>';
+        // Invisible hit area
+        svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="14" fill="transparent" data-idx="' + i + '" class="chart-hit"/>';
+      });
+
+      svg += '</svg>';
+      return svg;
+    }
+
+    function attachChartTooltips(dailyMetrics) {
+      const container = document.getElementById('otp-chart-container');
+      if (!container) return;
+      const tooltip = document.getElementById('chart-tooltip');
+      if (!tooltip) return;
+
+      const hitAreas = container.querySelectorAll('.chart-hit');
+      hitAreas.forEach(hit => {
+        hit.addEventListener('mouseenter', function(e) {
+          const idx = parseInt(this.getAttribute('data-idx'));
+          const dm = dailyMetrics[idx];
+          tooltip.textContent = dm.date + ' — OTP: ' + formatPercent(dm.otp);
+
+          // Position relative to container
+          const svgEl = container.querySelector('svg');
+          const rect = svgEl.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+
+          const cx = parseFloat(this.getAttribute('cx'));
+          const cy = parseFloat(this.getAttribute('cy'));
+          const viewBox = svgEl.viewBox.baseVal;
+          const scaleX = rect.width / viewBox.width;
+          const scaleY = rect.height / viewBox.height;
+
+          const px = cx * scaleX + (rect.left - containerRect.left);
+          const py = cy * scaleY + (rect.top - containerRect.top);
+
+          tooltip.style.left = (px - tooltip.offsetWidth / 2) + 'px';
+          tooltip.style.top = (py - tooltip.offsetHeight - 10) + 'px';
+          tooltip.classList.add('visible');
+        });
+
+        hit.addEventListener('mouseleave', function() {
+          tooltip.classList.remove('visible');
+        });
+      });
+    }
+
+    // ===== INIT =====
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const resp = await fetch('data/dashboard.json');
+        data = await resp.json();
+        render();
+        document.getElementById('footer-date').textContent = data.generated_at;
+      } catch (err) {
+        document.querySelector('main').innerHTML =
+          '<div class="empty-state"><p>Failed to load dashboard data. Make sure data/dashboard.json exists.</p></div>';
+        console.error('Failed to load data:', err);
+      }
+    });
+  </script>
+</body>
+</html>
