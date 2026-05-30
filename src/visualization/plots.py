@@ -7,14 +7,11 @@ using matplotlib and plotly.
 
 import logging
 from typing import List, Dict, Any, Optional
-from datetime import date
 
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import plotly.graph_objects as go
-import plotly.express as px
 import folium
 from folium.plugins import MarkerCluster
 
@@ -166,8 +163,9 @@ def plot_rating_distribution_plotly(
     """
     if not ratings:
         fig = go.Figure()
-        fig.add_annotation(text="No data available", xref="paper", yref="paper",
-                          x=0.5, y=0.5, showarrow=False)
+        fig.add_annotation(
+            text="No data available", xref="paper", yref="paper",
+            x=0.5, y=0.5, showarrow=False)
         return fig
 
     rating_counts = pd.Series([r.star_rating for r in ratings]).value_counts().sort_index()
@@ -252,8 +250,9 @@ def plot_daily_metrics_plotly(
     """
     if not daily_metrics:
         fig = go.Figure()
-        fig.add_annotation(text="No data available", xref="paper", yref="paper",
-                          x=0.5, y=0.5, showarrow=False)
+        fig.add_annotation(
+            text="No data available", xref="paper", yref="paper",
+            x=0.5, y=0.5, showarrow=False)
         return fig
 
     df = pd.DataFrame([
@@ -319,8 +318,9 @@ def create_performance_heatmap(
     """
     if not daily_metrics:
         fig = go.Figure()
-        fig.add_annotation(text="No data available", xref="paper", yref="paper",
-                          x=0.5, y=0.5, showarrow=False)
+        fig.add_annotation(
+            text="No data available", xref="paper", yref="paper",
+            x=0.5, y=0.5, showarrow=False)
         return fig
 
     df = pd.DataFrame([

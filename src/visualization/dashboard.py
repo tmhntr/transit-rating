@@ -13,7 +13,6 @@ project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
 from datetime import date, timedelta
-from typing import Optional
 
 import streamlit as st
 import pandas as pd
@@ -21,7 +20,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.database.models import Stop, StopRating
+from src.database.models import StopRating
 from src.database.queries import (
     get_stop_by_id, get_latest_rating_for_stop,
     get_top_rated_stops, get_worst_rated_stops,
@@ -32,7 +31,6 @@ from src.visualization.plots import (
     plot_daily_metrics_plotly,
     create_performance_heatmap
 )
-from src.analytics.metrics import MetricsCalculator
 
 # Load environment variables
 load_dotenv()
@@ -302,10 +300,6 @@ def render_rankings_page(session, start_date: date):
 def render_system_analytics_page(session, start_date: date, end_date: date):
     """Render system-wide analytics page."""
     st.header("System Analytics")
-
-    from datetime import datetime
-    start_dt = datetime.combine(start_date, datetime.min.time())
-    end_dt = datetime.combine(end_date, datetime.max.time())
 
     # Get all ratings
     ratings = session.query(StopRating).filter(
